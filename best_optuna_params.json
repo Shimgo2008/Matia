@@ -1,0 +1,18 @@
+{
+  "study_name": "elbow-bias-search",
+  "n_trials": 20,
+  "train_episodes": 120,
+  "eval_repeats": 3,
+  "best_value": 10.242748739432036,
+  "best_params": {
+    "bias_gain": 0.38354096326911596,
+    "intent_bonus_weight": 0.11773583362998198
+  },
+  "best_metrics": {
+    "success_rate": 0.20000000000000004,
+    "mean_hold": 7.066666666666666,
+    "mean_abs_err": 0.23529229695064832,
+    "hold_19": 29.0,
+    "hold_21": 0.0
+  }
+}
