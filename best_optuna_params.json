@@ -1,18 +1,42 @@
 {
-  "study_name": "elbow-bias-search",
-  "n_trials": 20,
+  "study_name": "elbow-v3-quick-from-final-v2",
+  "n_trials": 8,
+  "n_jobs": 4,
+  "total_trials": 8,
   "train_episodes": 120,
-  "eval_repeats": 3,
-  "best_value": 10.242748739432036,
+  "eval_repeats": 1,
+  "zero_target_weight": 0.8,
+  "objective_profile": "balanced",
+  "brain_version": "v3",
+  "search_space": {
+    "bias_gain": [
+      0.2,
+      0.4
+    ],
+    "intent_bonus_weight": [
+      0.02,
+      0.18
+    ]
+  },
+  "best_value": -2.144609446890334,
   "best_params": {
-    "bias_gain": 0.38354096326911596,
-    "intent_bonus_weight": 0.11773583362998198
+    "bias_gain": 0.26609509032798034,
+    "intent_bonus_weight": 0.13451612428925694
   },
   "best_metrics": {
-    "success_rate": 0.20000000000000004,
-    "mean_hold": 7.066666666666666,
-    "mean_abs_err": 0.23529229695064832,
-    "hold_19": 29.0,
-    "hold_21": 0.0
-  }
+    "success_rate": 0.375,
+    "mean_hold": 5.208333333333334,
+    "mean_abs_err": 0.20580708640797826,
+    "err_10": 0.48783244146185,
+    "err_21": 0.25636746956190115,
+    "hold_10": 0.0,
+    "hold_19": 1.0,
+    "hold_21": 0.0,
+    "first_hit_success": 0.6,
+    "first_hit_latency": 275.6,
+    "post_hit_stability": 0.11548267328608519,
+    "long_hold_success": 0.0
+  },
+  "resume_study": false,
+  "random_init": false
 }

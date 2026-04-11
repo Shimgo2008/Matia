@@ -1,0 +1,46 @@
+{
+  "study_name": "elbow-v3-sota-smoke",
+  "n_trials": 1,
+  "n_jobs": 1,
+  "total_trials": 1,
+  "train_episodes": 3,
+  "eval_repeats": 1,
+  "objective_seeds": 2,
+  "enable_pruner": true,
+  "pruner_startup_trials": 0,
+  "pruner_warmup_steps": 0,
+  "zero_target_weight": 0.8,
+  "objective_profile": "balanced",
+  "brain_version": "v3",
+  "search_space": {
+    "bias_gain": [
+      0.2,
+      0.22
+    ],
+    "intent_bonus_weight": [
+      0.1,
+      0.11
+    ]
+  },
+  "best_value": -42.03188571777356,
+  "best_params": {
+    "bias_gain": 0.20749080237694725,
+    "intent_bonus_weight": 0.10950714306409916
+  },
+  "best_metrics": {
+    "success_rate": 0.0,
+    "mean_hold": 0.8333333333333334,
+    "mean_abs_err": 0.8264991401073645,
+    "err_10": 0.7419718589769331,
+    "err_21": 0.21104550773320963,
+    "hold_10": 2.0,
+    "hold_19": 1.0,
+    "hold_21": 1.0,
+    "first_hit_success": 0.30000000000000004,
+    "first_hit_latency": 431.0,
+    "post_hit_stability": 0.19093125541338024,
+    "long_hold_success": 0.0
+  },
+  "resume_study": false,
+  "random_init": false
+}

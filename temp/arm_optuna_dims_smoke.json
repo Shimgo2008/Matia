@@ -1,0 +1,28 @@
+{
+  "best_value": 5.304128435787816,
+  "best_params": {
+    "bias_gain": 0.16236203565420876,
+    "intent_bonus": 0.19014286128198324,
+    "lambda_early": 0.26959818254342155,
+    "lambda_mid": 0.48946339367881464,
+    "lambda_late": 0.5702083881990965,
+    "hand_weight": 0.7871934244034432,
+    "elbow_weight": 0.0935627091261496,
+    "residual_scale": 0.1173235229154987,
+    "eval_progress": 0.5300557505871605
+  },
+  "best_attrs": {
+    "mean_score": 5.304128435787816,
+    "std_score": 0.0
+  },
+  "search_space": {
+    "residual_scale": [
+      0.1,
+      0.12
+    ],
+    "eval_progress": [
+      0.5,
+      0.55
+    ]
+  }
+}

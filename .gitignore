@@ -10,6 +10,6 @@ wheels/
 .venv
 
 # others
-media
 data.json
 final_brain_model.json
+temp

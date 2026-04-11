@@ -1,0 +1,38 @@
+graph TD
+        subgraph World_Space [World Space]
+                Object[Target / 障害物]
+                RenderedHand[Rendered Self-Hand]
+        end
+
+        subgraph Perception_Space [Perception Space]
+                Vision[Vision Sensor / Camera]
+                Proprio[Proprioception / 深部感覚]
+                SelfEst[Self Estimator]
+        end
+
+        subgraph Brain_System [Brain System]
+                Router[Intent Router]
+                SNN[SNN Controller]
+        end
+
+        subgraph Body_Space [Body Space]
+                Body[FK / 関節状態]
+        end
+
+        subgraph Rendering_Process [Visual Entity Construction]
+                PMX[PMX Model / Renderer]
+        end
+
+        Object --> Vision
+        RenderedHand --> Vision
+        Body --> Proprio
+        Body --> SelfEst
+
+        Vision --> Router
+        Proprio --> Router
+        SelfEst --> Router
+        Router --> SNN
+
+        SNN --> Body
+        Body -- "角度データ" --> PMX
+        PMX -- "描画・実体化" --> RenderedHand

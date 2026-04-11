@@ -119,6 +119,9 @@ def run_benchmark(
 
 def main():
     parser = argparse.ArgumentParser(description="SNN+Spinal制御のテスト")
+    parser.add_argument("--arm-bench", action="store_true", help="2DoF arm PoCベンチを実行")
+    parser.add_argument("--arm-episodes", type=int, default=6, help="armベンチの評価エピソード数")
+    parser.add_argument("--arm-rollout-steps", type=int, default=220, help="armベンチの最大ステップ")
     parser.add_argument("--target", type=float, default=1.0, help="目標角度 (rad)")
     parser.add_argument("--tol", type=float, default=0.05, help="目標保持の許容誤差 (rad)")
     parser.add_argument("--model", type=str, default="best_brain.json", help="使用するモデル")
@@ -136,6 +139,23 @@ def main():
     parser.add_argument("--bias-gain", type=float, default=0.2, help="SNN出力へintentを加える弱バイアス係数")
 
     args = parser.parse_args()
+
+    if args.arm_bench:
+        from body.arm.train import ArmTrainConfig, evaluate_arm_policy
+
+        cfg = ArmTrainConfig(
+            env_id="myoArmReachFixed-v0",
+            episodes=max(1, int(args.arm_episodes)),
+            rollout_steps=max(20, int(args.arm_rollout_steps)),
+            save_final_path=None,
+            save_best_path=None,
+        )
+        stats = evaluate_arm_policy(cfg, model_path=args.model, episodes=cfg.episodes, rollout_steps=cfg.rollout_steps)
+        print("[arm-bench] ------------------------------")
+        for key, value in stats.items():
+            print(f"[arm-bench] {key}={float(value):.6f}")
+        print("[arm-bench] ------------------------------")
+        return
 
     learner = MyoSpikeLearner()
     myo_sim = MyoElbowController()

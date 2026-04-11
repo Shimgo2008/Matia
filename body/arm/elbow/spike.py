@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -45,6 +46,77 @@ class LIFNeuron(AbstractLIFNeuron):
     def reset_state(self) -> None:
         self.potential = 0.0
         self.adaptive_threshold = 0.0
+
+
+@dataclass
+class GateConfig:
+    enter_dist: float = 0.10
+    exit_dist: float = 0.17
+    enter_speed: float = 0.30
+    exit_speed: float = 0.62
+    min_hit_streak: int = 2
+    max_drift_streak: int = 2
+
+
+class ModeGate:
+    def __init__(self, cfg: GateConfig | None = None) -> None:
+        self.cfg = cfg if cfg is not None else GateConfig()
+        self.mode = "reach"
+        self.hit_streak = 0
+        self.drift_streak = 0
+
+    def update(self, dist: float, speed: float) -> str:
+        if self.mode == "reach":
+            if dist <= self.cfg.enter_dist and speed <= self.cfg.enter_speed:
+                self.hit_streak += 1
+            else:
+                self.hit_streak = 0
+            if self.hit_streak >= self.cfg.min_hit_streak:
+                self.mode = "hold"
+                self.drift_streak = 0
+        else:
+            if dist >= self.cfg.exit_dist or speed >= self.cfg.exit_speed:
+                self.drift_streak += 1
+            else:
+                self.drift_streak = 0
+            if self.drift_streak >= self.cfg.max_drift_streak:
+                self.mode = "reach"
+                self.hit_streak = 0
+        return self.mode
+
+    def reset(self) -> None:
+        self.mode = "reach"
+        self.hit_streak = 0
+        self.drift_streak = 0
+
+
+class MuscleMixer:
+    def __init__(self, extensors: Sequence[int], flexors: Sequence[int]) -> None:
+        self.extensors = list(extensors)
+        self.flexors = list(flexors)
+
+    def mix(self, raw_spikes: Sequence[float] | np.ndarray, error: float, mode: str) -> np.ndarray:
+        spikes = np.asarray(raw_spikes, dtype=float).copy()
+        spikes = np.clip(spikes, 0.0, 1.0)
+
+        if mode == "reach":
+            # Reach phase: keep directionality strict and suppress antagonists.
+            if error > 0.02:
+                spikes[self.extensors] *= 0.05
+            elif error < -0.02:
+                spikes[self.flexors] *= 0.05
+        else:
+            # Hold phase: allow controlled co-contraction to increase joint stiffness.
+            ext_mean = float(np.mean(spikes[self.extensors]))
+            flex_mean = float(np.mean(spikes[self.flexors]))
+            cocontract_level = min(ext_mean, flex_mean)
+            if cocontract_level < 0.22:
+                if ext_mean < 0.24:
+                    spikes[self.extensors] = np.maximum(spikes[self.extensors], 0.24)
+                if flex_mean < 0.24:
+                    spikes[self.flexors] = np.maximum(spikes[self.flexors], 0.24)
+
+        return np.clip(spikes, 0.0, 1.0)
 
 
 class MyoSpikeLearner(AbstractMuscleSpikeLearner):
@@ -281,4 +353,120 @@ class MyoSpikeLearner(AbstractMuscleSpikeLearner):
         self.reset_neuron_states(self.neurons)
 
 
-__all__ = ["LIFNeuron", "MyoSpikeLearner"]
+class MyoSpikeLearnerV3(MyoSpikeLearner):
+    is_v3 = True
+
+    def __init__(self, num_muscles: int = 6, sensors_per_type: int = 64) -> None:
+        super().__init__(num_muscles=num_muscles, sensors_per_type=sensors_per_type)
+        self.mode_gate = ModeGate()
+        self.muscle_mixer = MuscleMixer(extensors=self.EXTENSORS, flexors=self.FLEXORS)
+        self.last_mode = "reach"
+        self.hold_trace_boost = 1.15
+        self.reach_trace_boost = 1.00
+
+    def get_action(self, current_angle: float, velocity: float) -> np.ndarray:
+        sensors = self._get_sensor_activities(current_angle, velocity)
+        raw_spikes = np.zeros(self.num_muscles, dtype=float)
+        for i, neuron in enumerate(self.neurons):
+            raw_spikes[i] = neuron.update(sensors)
+
+        error = float(self.target_angle - current_angle)
+        mode = self.mode_gate.update(abs(error), abs(float(velocity)))
+        mixed_spikes = self.muscle_mixer.mix(raw_spikes, error=error, mode=mode)
+        self.last_mode = mode
+        self.prev_vel = velocity
+        return mixed_spikes
+
+    def get_intent(self, current_angle: float, velocity: float) -> Mapping[str, Any]:
+        snn_spikes = self.get_action(current_angle, velocity)
+        error = float(self.target_angle - current_angle)
+        dist = abs(error)
+        speed = abs(float(velocity))
+        ext_level, flex_level = self.muscle_group_levels(snn_spikes)
+        drive_level = max(ext_level, flex_level) / max(1.0, len(self.EXTENSORS))
+        co_activation = min(ext_level, flex_level) / max(1.0, len(self.EXTENSORS))
+
+        mode = self.last_mode
+        if dist > 0.22 and speed > 0.45:
+            mode = "reach"
+
+        if mode == "reach":
+            effort = float(np.clip(0.35 + 0.70 * drive_level + 0.40 * dist, 0.15, 1.0))
+            damping = float(np.clip(0.30 + 0.60 * speed, 0.25, 0.85))
+        else:
+            effort = float(np.clip(0.22 + 0.45 * drive_level + 0.20 * co_activation, 0.10, 0.65))
+            damping = float(np.clip(0.40 + 0.80 * speed + 0.45 * co_activation, 0.35, 1.0))
+
+        intent = {
+            "mode": mode,
+            "effort": effort,
+            "damping": damping,
+            "direction": 1 if error >= 0.0 else -1,
+            "snn_spikes": snn_spikes.tolist(),
+            "co_activation": float(co_activation),
+        }
+        self.prev_vel = velocity
+        return intent
+
+    def update_weights(
+        self,
+        current_angle: float,
+        velocity: float,
+        last_spikes: Sequence[float] | np.ndarray,
+        reward_signal: float,
+    ) -> None:
+        # Phase-aware update: reach prioritizes directionality, hold prioritizes anti-drift co-contraction.
+        lr = 0.01
+        sensors = self._get_sensor_activities(current_angle, velocity)
+        last_spikes = self.safe_vector(last_spikes, nan_val=0.0, posinf_val=1.0, neginf_val=0.0)
+        error = float(self.target_angle - current_angle)
+        mode = self.last_mode
+
+        for i, neuron in enumerate(self.neurons):
+            safe_trace = self.safe_trace(self.traces[i], self.trace_min, self.trace_max)
+            trace_boost = self.hold_trace_boost if mode == "hold" else self.reach_trace_boost
+            base_trace = 0.65 * safe_trace + 0.35 * sensors
+            self.traces[i] = np.clip(base_trace * trace_boost, self.trace_min, self.trace_max)
+
+            if last_spikes[i] > 0:
+                if mode == "reach":
+                    if error > 0:
+                        role_bonus = 1.0 if i in self.FLEXORS else -1.35
+                    else:
+                        role_bonus = 1.0 if i in self.EXTENSORS else -1.35
+                else:
+                    role_bonus = 0.55
+                    if abs(error) > 0.08:
+                        if error > 0 and i in self.FLEXORS:
+                            role_bonus += 0.45
+                        elif error < 0 and i in self.EXTENSORS:
+                            role_bonus += 0.45
+
+                update_val = np.clip(lr * reward_signal * role_bonus * self.traces[i], -0.03, 0.03)
+                neuron.weights += update_val
+
+            neuron.weights = neuron.apply_weight_homeostasis(
+                neuron.weights,
+                decay_rate=0.0001,
+                homeostasis_rate=0.0005,
+                target=self.weight_homeostasis_target,
+                min_w=self.weight_min,
+                max_w=self.weight_max,
+            )
+
+        self.prev_vel = velocity
+
+    def reset_dynamics(self, reset_traces: bool = False) -> None:
+        super().reset_dynamics(reset_traces=reset_traces)
+        self.last_mode = "reach"
+        self.mode_gate.reset()
+
+
+__all__ = [
+    "GateConfig",
+    "LIFNeuron",
+    "ModeGate",
+    "MuscleMixer",
+    "MyoSpikeLearner",
+    "MyoSpikeLearnerV3",
+]

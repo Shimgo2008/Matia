@@ -1,0 +1,31 @@
+{
+  "best_value": 5.26165107878004,
+  "best_params": {
+    "bias_gain": 0.3318813348193963,
+    "intent_bonus": 0.11975176867860461,
+    "lambda_early": 0.1610604984187854,
+    "lambda_mid": 0.5933054508866646,
+    "lambda_late": 0.753683677232776,
+    "hand_weight": 0.98315598209266,
+    "elbow_weight": 0.6597104570539309,
+    "yaw_mix": 0.27036250484919117,
+    "pitch_mix": 0.4167801622396212,
+    "roll_mix": 0.4680364073884512,
+    "residual_scale": 0.2418999332974685,
+    "eval_progress": 0.7114567874645794
+  },
+  "best_attrs": {
+    "mean_score": 5.26165107878004,
+    "std_score": 0.0013600901241304086
+  },
+  "search_space": {
+    "residual_scale": [
+      0.1,
+      0.35
+    ],
+    "eval_progress": [
+      0.45,
+      0.8
+    ]
+  }
+}

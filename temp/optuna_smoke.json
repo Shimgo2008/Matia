@@ -1,0 +1,42 @@
+{
+  "study_name": "elbow-v3-smoke-no-save",
+  "n_trials": 1,
+  "n_jobs": 1,
+  "total_trials": 1,
+  "train_episodes": 5,
+  "eval_repeats": 1,
+  "zero_target_weight": 0.8,
+  "objective_profile": "balanced",
+  "brain_version": "v3",
+  "search_space": {
+    "bias_gain": [
+      0.2,
+      0.25
+    ],
+    "intent_bonus_weight": [
+      0.1,
+      0.12
+    ]
+  },
+  "best_value": -5.332478771832004,
+  "best_params": {
+    "bias_gain": 0.21872700594236813,
+    "intent_bonus_weight": 0.11901428612819832
+  },
+  "best_metrics": {
+    "success_rate": 0.0,
+    "mean_hold": 0.0,
+    "mean_abs_err": 0.4968197008720094,
+    "err_10": 0.5185521895857996,
+    "err_21": 0.2700887472439184,
+    "hold_10": 0.0,
+    "hold_19": 0.0,
+    "hold_21": 0.0,
+    "first_hit_success": 0.6,
+    "first_hit_latency": 254.2,
+    "post_hit_stability": 0.38784297523135525,
+    "long_hold_success": 0.0
+  },
+  "resume_study": false,
+  "random_init": false
+}
